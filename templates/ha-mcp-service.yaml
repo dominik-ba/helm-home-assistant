@@ -1,0 +1,17 @@
+{{- if .Values.haMcp.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "home-assistant.haMcp.fullname" . }}
+  labels:
+    {{- include "home-assistant.haMcp.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.haMcp.service.type }}
+  selector:
+    {{- include "home-assistant.haMcp.selectorLabels" . | nindent 4 }}
+  ports:
+    - port: {{ .Values.haMcp.service.port }}
+      targetPort: mcp
+      protocol: TCP
+      name: mcp
+{{- end }}

@@ -1,0 +1,17 @@
+{{- if and .Values.haMcp.enabled .Values.haMcp.persistence.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "home-assistant.haMcp.fullname" . }}
+  labels:
+    {{- include "home-assistant.haMcp.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml .Values.haMcp.persistence.accessModes | nindent 4 }}
+  {{- with .Values.haMcp.persistence.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.haMcp.persistence.size }}
+{{- end }}

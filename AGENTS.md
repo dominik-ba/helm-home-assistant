@@ -11,7 +11,8 @@ published as an OCI artifact to `oci://ghcr.io/dominik-ba/charts/home-assistant`
 repo is public; anyone can open pull requests from forks.
 
 By default only the Home Assistant container is enabled. Optional sidecars (backup
-shipper, Matter hub, python-matter-server), ingress and persistence are opt-in. The
+shipper, Matter hub, python-matter-server), the optional ha-mcp Deployment, ingress and
+persistence are opt-in. The
 chart has no site-specific configuration. Consumers set node placement, ingress host and
 storage classes in their own values file and only need a wrapper chart when they add
 resources this chart does not render, e.g. secret-manager objects (see "Site-specific
@@ -24,7 +25,8 @@ setup" in `README.md`). Site-specific values belong there, not here.
   the sidecar images are flat `repository`/`tag` keys under `backupShipper`, `matter`
   and `pythonMatterServer`.
 - `templates/`: StatefulSet (Home Assistant + sidecars), Service, Ingress, PVCs,
-  ServiceAccount, backup-shipper ConfigMap, helpers.
+  ServiceAccount, backup-shipper ConfigMap, helpers, and the optional ha-mcp Deployment
+  (`ha-mcp-*.yaml`: Deployment, Service, Ingress, PVC).
 - `.github/workflows/ci.yaml`: PR and main CI (lint, default and all-sidecars renders,
   kubeconform).
 - `.github/workflows/release.yaml`: publishes an unreleased `Chart.yaml` version from `main`.
@@ -107,8 +109,13 @@ When asked about a Renovate PR (for example whether it contains breaking changes
   exact tag. Renovate's helm-values manager only detects keys ending in `image`, so never
   use flat `repository`/`tag` keys; no custom regex manager is needed.
 - `hostNetwork: true` is the default on purpose (mDNS/SSDP discovery).
-- The chart never creates the Matter hub token Secret; it only references
-  `matter.existingSecret`.
+- The chart never creates the Matter hub token Secret or the ha-mcp Secret; it only
+  references `matter.existingSecret` and `haMcp.existingSecret`.
+- ha-mcp is a separate Deployment on purpose, never a sidecar: the pod uses `hostNetwork`,
+  so a sidecar would expose the MCP port on the node. Its pods carry their own
+  `app.kubernetes.io/name` value (`home-assistant.haMcp.selectorLabels`); the Home Assistant
+  Service and StatefulSet select on `name` + `instance` only, so never reuse
+  `home-assistant.selectorLabels` for ha-mcp objects.
 - 2-space indentation for YAML and templates; honor `.editorconfig`.
 - English for code, comments and docs.
 

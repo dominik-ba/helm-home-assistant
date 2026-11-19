@@ -55,7 +55,20 @@ jobs:
             --set pythonMatterServer.enabled=true \
             --set ingress.enabled=true \
             --set ingress.host=home-assistant.example.com \
+            --set haMcp.enabled=true \
+            --set haMcp.existingSecret=ha-mcp \
+            --set haMcp.persistence.enabled=true \
+            --set haMcp.ingress.enabled=true \
+            --set haMcp.ingress.host=ha-mcp.example.com \
+            --set haMcp.ingress.className=traefik \
             > /tmp/full.yaml
+
+      - name: Reject ha-mcp without token Secret
+        run: |
+          if helm template home-assistant . --set haMcp.enabled=true >/dev/null 2>&1; then
+            echo "::error::haMcp.enabled without haMcp.existingSecret must fail rendering"
+            exit 1
+          fi
 
       - name: Reject pre-0.3.0 flat sidecar image keys
         run: |

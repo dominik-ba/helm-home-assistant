@@ -48,6 +48,65 @@ pythonMatterServer:
     accessModes:
       - ReadWriteOnce
 
+# Optional ha-mcp (https://github.com/homeassistant-ai/ha-mcp): an MCP server that lets
+# AI clients (Claude Code, ...) work with Home Assistant. It runs as its own Deployment,
+# NOT as a sidecar: the Home Assistant pod uses hostNetwork, so a sidecar would open the
+# MCP port on the node's address without Service, Ingress or authentication in front.
+# The server is powerful (it can call services and change configuration), so give it a
+# dedicated, restricted Home Assistant user and put authentication in front of the ingress.
+haMcp:
+  enabled: false
+  image:
+    repository: ghcr.io/homeassistant-ai/ha-mcp
+    tag: "9.2.0"
+    pullPolicy: IfNotPresent
+  # Defaults to the in-cluster Home Assistant Service of this release.
+  homeAssistantUrl: ""
+  # Name of a pre-existing Secret (required when enabled; the chart never creates it) with:
+  #   HOMEASSISTANT_TOKEN  long-lived access token of the dedicated Home Assistant user
+  #   MCP_SECRET_PATH      optional; random endpoint path such as /private_<random>
+  #                        (the server's default is /mcp)
+  existingSecret: ""
+  # Extra environment variables, e.g. BACKUP_READ_ONLY: "true". Do not put secrets here.
+  env: {}
+  service:
+    type: ClusterIP
+    port: 8086
+  # Settings and feature flags written by the settings UI (tool policies, disabled tools,
+  # OAuth client registrations). The server also starts without a volume; those settings
+  # are then lost whenever the pod is replaced.
+  persistence:
+    enabled: false
+    size: 256Mi
+    storageClassName: ""
+    accessModes:
+      - ReadWriteOnce
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    fsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  ingress:
+    enabled: false
+    className: ""
+    annotations: {}
+    host: ""
+    path: /
+    pathType: Prefix
+    tls: []
+
 serviceAccount:
   create: true
   name: ""

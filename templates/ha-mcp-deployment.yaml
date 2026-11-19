@@ -1,0 +1,111 @@
+{{- include "home-assistant.haMcp.validate" . }}
+{{- if .Values.haMcp.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "home-assistant.haMcp.fullname" . }}
+  labels:
+    {{- include "home-assistant.haMcp.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  # A ReadWriteOnce volume cannot be attached to the old and the new pod at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "home-assistant.haMcp.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "home-assistant.haMcp.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.haMcp.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.haMcp.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.haMcp.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.haMcp.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: ha-mcp
+          image: "{{ .Values.haMcp.image.repository }}:{{ .Values.haMcp.image.tag }}"
+          imagePullPolicy: {{ .Values.haMcp.image.pullPolicy }}
+          # The image's default command is the stdio server; ha-mcp-web serves
+          # Streamable HTTP on port 8086.
+          args:
+            - ha-mcp-web
+          ports:
+            - name: mcp
+              containerPort: {{ .Values.haMcp.service.port }}
+              protocol: TCP
+          env:
+            - name: HOMEASSISTANT_URL
+              value: {{ .Values.haMcp.homeAssistantUrl | default (printf "http://%s:%v" (include "home-assistant.fullname" .) .Values.service.port) | quote }}
+            - name: HOMEASSISTANT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.haMcp.existingSecret }}
+                  key: HOMEASSISTANT_TOKEN
+            - name: MCP_SECRET_PATH
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.haMcp.existingSecret }}
+                  key: MCP_SECRET_PATH
+                  optional: true
+            {{- range $name, $value := .Values.haMcp.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          {{- with .Values.haMcp.containerSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.haMcp.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.haMcp.persistence.enabled }}
+            - name: data
+              mountPath: /home/mcpuser/.ha-mcp
+            {{- end }}
+          # TCP probes: the HTTP path depends on MCP_SECRET_PATH and every path other
+          # than the secret one is not guaranteed to answer.
+          startupProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.haMcp.persistence.enabled }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "home-assistant.haMcp.fullname" . }}
+        {{- end }}
+{{- end }}

@@ -41,7 +41,15 @@ kubectl -n home-assistant exec -it statefulset/home-assistant -c home-assistant 
 - `matter.enabled` (default `false`) toggles the [home-assistant-matter-hub](https://github.com/t0bst4r/home-assistant-matter-hub) sidecar, which exposes Home Assistant entities as Matter devices to other ecosystems. It needs a long-term Home Assistant access token: set `matter.existingSecret` to the name of a Secret you create yourself (via 1Password Operator, External Secrets Operator, a plain `kubectl create secret`, etc.) with the token under the key named by `matter.existingSecretKey` (default `HAMH_HOME_ASSISTANT_ACCESS_TOKEN`). This chart does not create that Secret for you.
 - `pythonMatterServer.enabled` (default `false`) toggles an additional [python-matter-server](https://github.com/matter-js/python-matter-server) sidecar — a Matter *controller* consumed by Home Assistant's built-in Matter integration, distinct from the matter-hub sidecar above. It relies on the pod's `hostNetwork: true` for mDNS/Thread and gets its own PVC (`pythonMatterServer.persistence.*`) for `/data`.
 
+- `haMcp.enabled` (default `false`) deploys [ha-mcp](https://github.com/homeassistant-ai/ha-mcp), an MCP server that lets AI clients such as Claude Code work with Home Assistant. It is a separate Deployment with its own Service (and optional Ingress and PVC), not a sidecar: the Home Assistant pod uses `hostNetwork`, so a sidecar would open the MCP port on the node's address without any authentication in front. `haMcp.existingSecret` names a Secret that you create yourself (this chart never does) with the key `HOMEASSISTANT_TOKEN`, a long-lived access token, and optionally `MCP_SECRET_PATH`, a random endpoint path like `/private_<random>`. Use a dedicated, restricted Home Assistant user for the token. The server can call services and change configuration, and the chart does not authenticate its clients: put authentication in front of `haMcp.ingress` (for example a Traefik basic-auth middleware added through `haMcp.ingress.annotations`) and do not expose it to the internet. `haMcp.persistence.enabled` keeps the settings written by the server's settings UI (tool policies, feature flags) across pod replacements; the server also runs without it. The Home Assistant URL defaults to the in-cluster Service of this release (`haMcp.homeAssistantUrl`).
+
 ## Upgrading
+
+### To 0.4.0
+
+New optional `haMcp:` block, disabled by default. With the default values the rendered
+manifests are identical apart from the chart version label (which, as with every chart
+version bump, restarts the Home Assistant pod once).
 
 ### To 0.3.0
 

@@ -1,0 +1,29 @@
+{{- if and .Values.haMcp.enabled .Values.haMcp.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "home-assistant.haMcp.fullname" . }}
+  labels:
+    {{- include "home-assistant.haMcp.labels" . | nindent 4 }}
+  {{- with .Values.haMcp.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.haMcp.ingress.className }}
+  rules:
+    - host: {{ .Values.haMcp.ingress.host | quote }}
+      http:
+        paths:
+          - path: {{ .Values.haMcp.ingress.path | default "/" | quote }}
+            pathType: {{ .Values.haMcp.ingress.pathType | default "Prefix" }}
+            backend:
+              service:
+                name: {{ include "home-assistant.haMcp.fullname" . }}
+                port:
+                  number: {{ .Values.haMcp.service.port }}
+  {{- with .Values.haMcp.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}
