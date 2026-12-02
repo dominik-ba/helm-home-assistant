@@ -6,6 +6,10 @@ Claude Code operating rules and does not repeat that content.
 
 ## Operating rules for this repository
 
+- Git: start every new topic on a new branch from the current `origin/main` (for example
+  `claude/<topic>`), one topic per branch and PR. A session's preassigned branch is for its
+  first topic only. Never reuse a branch whose PR is merged, and never rebase or force-push a
+  pushed branch; bring in `main` with a merge commit when needed.
 - Before reporting a change as done, run the checks in "Validation expectations" in
   `AGENTS.md` and report the actual output.
 - Any change to what the chart renders needs a `version:` bump in `Chart.yaml`, because
