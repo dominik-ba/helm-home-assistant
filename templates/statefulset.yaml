@@ -144,6 +144,11 @@ spec:
                   name: {{ .Values.matter.existingSecret }}
                   key: {{ .Values.matter.existingSecretKey }}
             {{- end }}
+          {{- if .Values.matter.persistence.enabled }}
+          volumeMounts:
+            - name: matter-hub-data
+              mountPath: /data
+          {{- end }}
         {{- end }}
         {{- if .Values.pythonMatterServer.enabled }}
         - name: matter-server
@@ -171,6 +176,11 @@ spec:
           configMap:
             name: {{ include "home-assistant.fullname" . }}-backup-script
             defaultMode: 0755
+        {{- end }}
+        {{- if and .Values.matter.enabled .Values.matter.persistence.enabled }}
+        - name: matter-hub-data
+          persistentVolumeClaim:
+            claimName: {{ if .Values.matter.persistence.existingClaim }}{{ .Values.matter.persistence.existingClaim }}{{ else }}{{ include "home-assistant.fullname" . }}-matter-hub{{ end }}
         {{- end }}
         {{- if .Values.pythonMatterServer.enabled }}
         - name: matter-server-data

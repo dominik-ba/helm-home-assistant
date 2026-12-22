@@ -38,7 +38,7 @@ kubectl -n home-assistant exec -it statefulset/home-assistant -c home-assistant 
 - `hostNetwork` is enabled by default because Home Assistant commonly relies on host-level networking for mDNS, SSDP, and multicast-based discovery on local networks. Set it to `false` if you don't need LAN device discovery.
 - `ingress.enabled` is `false` by default. Set it to `true` and configure `ingress.className`, `ingress.host`, `ingress.annotations`, and `ingress.tls` to expose Home Assistant outside the cluster.
 - `backupShipper.enabled` (default `false`) turns on a sidecar that mirrors Home Assistant's own `.tar` backup archives out of `/config/backups` into a second volume, controlled by `backupLocation.*`. Requires `backupLocation.enabled: true` as well. `backupPolicy.retention.keep` controls how many archives are kept at the destination.
-- `matter.enabled` (default `false`) toggles the [home-assistant-matter-hub](https://github.com/t0bst4r/home-assistant-matter-hub) sidecar, which exposes Home Assistant entities as Matter devices to other ecosystems. It needs a long-term Home Assistant access token: set `matter.existingSecret` to the name of a Secret you create yourself (via 1Password Operator, External Secrets Operator, a plain `kubectl create secret`, etc.) with the token under the key named by `matter.existingSecretKey` (default `HAMH_HOME_ASSISTANT_ACCESS_TOKEN`). This chart does not create that Secret for you.
+- `matter.enabled` (default `false`) toggles the [home-assistant-matter-hub](https://github.com/t0bst4r/home-assistant-matter-hub) sidecar, which exposes Home Assistant entities as Matter devices to other ecosystems. It needs a long-term Home Assistant access token: set `matter.existingSecret` to the name of a Secret you create yourself (via 1Password Operator, External Secrets Operator, a plain `kubectl create secret`, etc.) with the token under the key named by `matter.existingSecretKey` (default `HAMH_HOME_ASSISTANT_ACCESS_TOKEN`). This chart does not create that Secret for you. Bridges and pairings are stored in their own PVC (`matter.persistence.*`) mounted at `/data`.
 - `pythonMatterServer.enabled` (default `false`) toggles an additional [python-matter-server](https://github.com/matter-js/python-matter-server) sidecar — a Matter *controller* consumed by Home Assistant's built-in Matter integration, distinct from the matter-hub sidecar above. It relies on the pod's `hostNetwork: true` for mDNS/Thread and gets its own PVC (`pythonMatterServer.persistence.*`) for `/data`.
 
 ## Upgrading
@@ -46,7 +46,7 @@ kubectl -n home-assistant exec -it statefulset/home-assistant -c home-assistant 
 ### To 1.0.0
 
 Home Assistant 2026.7 to 2026.8. The chart major marks a monthly Home Assistant release
-(see "Releases" in `AGENTS.md`); values and resource names are unchanged.
+(see "Releases" in `AGENTS.md`); existing resource names are unchanged.
 
 - Take a backup first. Home Assistant migrates its storage files on the first start, so
   going back to 2026.7 needs that backup.
@@ -55,6 +55,11 @@ Home Assistant 2026.7 to 2026.8. The chart major marks a monthly Home Assistant 
 - An `http:` block in `configuration.yaml` (for example `trusted_proxies`) is imported
   into the UI once and ignored afterwards. Check Settings > System > Network, then remove
   the block.
+- With `matter.enabled`, the Matter Hub now stores `/data` (bridges and pairings) in a new
+  PVC `<fullname>-matter-hub`, configured under `matter.persistence`. Before, that data was
+  lost whenever the pod was recreated. The new volume starts empty: export a full backup
+  including identity in the Matter Hub UI before upgrading and restore it afterwards. Set
+  `matter.persistence.enabled: false` to keep the old behavior.
 - Read the [2026.8 release notes](https://www.home-assistant.io/blog/2026/08/05/release-20268/),
   section "Backward-incompatible changes".
 
