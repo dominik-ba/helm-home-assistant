@@ -9,6 +9,9 @@ data:
   backup-shipper.sh: |-
     #!/bin/sh
     set -eu
+    # PID 1 ignores SIGTERM unless it is trapped; without this the pod would only stop
+    # after the whole terminationGracePeriodSeconds.
+    trap 'exit 0' TERM INT
     backup_source_dir="/config/backups"
     backup_target_dir="{{ .Values.backupLocation.mountPath }}/{{ .Values.backupLocation.subPath }}"
     mkdir -p "$backup_source_dir" "$backup_target_dir"
@@ -31,6 +34,7 @@ data:
       done
 
       echo "Waiting for 5 minutes before next check..."
-      sleep 300
+      sleep 300 &
+      wait $!
     done
 {{- end }}
