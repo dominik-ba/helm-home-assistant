@@ -43,6 +43,21 @@ kubectl -n home-assistant exec -it statefulset/home-assistant -c home-assistant 
 
 ## Upgrading
 
+### To 1.0.0
+
+Home Assistant 2026.7 to 2026.8. The chart major marks a monthly Home Assistant release
+(see "Releases" in `AGENTS.md`); values and resource names are unchanged.
+
+- Take a backup first. Home Assistant migrates its storage files on the first start, so
+  going back to 2026.7 needs that backup.
+- The migration can take longer than the default startup probe allows (about 5 minutes).
+  On slow hardware raise `probes.startup.failureThreshold` for the first start.
+- An `http:` block in `configuration.yaml` (for example `trusted_proxies`) is imported
+  into the UI once and ignored afterwards. Check Settings > System > Network, then remove
+  the block.
+- Read the [2026.8 release notes](https://www.home-assistant.io/blog/2026/08/05/release-20268/),
+  section "Backward-incompatible changes".
+
 ### To 0.3.0
 
 The sidecar image settings moved under an `image:` block, like the Home Assistant image:
