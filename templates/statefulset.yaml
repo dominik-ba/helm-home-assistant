@@ -18,6 +18,7 @@ spec:
         {{- include "home-assistant.labels" . | nindent 8 }}
     spec:
       serviceAccountName: {{ include "home-assistant.serviceAccountName" . }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       {{- if .Values.hostNetwork | default true }}
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
@@ -117,7 +118,7 @@ spec:
         - name: backup-shipper
           image: "{{ .Values.backupShipper.image.repository }}:{{ .Values.backupShipper.image.tag }}"
           imagePullPolicy: {{ .Values.backupShipper.image.pullPolicy }}
-          command: ["/bin/sh", "-c", "/scripts/backup-shipper.sh"]
+          command: ["/scripts/backup-shipper.sh"]
           securityContext:
             runAsGroup: 1000
             runAsUser: 1000

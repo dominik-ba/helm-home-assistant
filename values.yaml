@@ -68,6 +68,11 @@ service:
 
 replicaCount: 1
 
+# Time Home Assistant gets to stop cleanly (close the database, write its storage).
+# Its own shutdown stages can take up to 210 s, the image allows 240 s; the
+# Kubernetes default of 30 s kills it before it is done.
+terminationGracePeriodSeconds: 240
+
 # Home Assistant commonly relies on host networking for mDNS/SSDP/multicast discovery.
 hostNetwork: true
 
