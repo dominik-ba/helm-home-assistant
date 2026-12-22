@@ -33,6 +33,24 @@ spec:
     requests:
       storage: {{ .Values.backupLocation.size }}
 {{- end }}
+{{- if and .Values.matter.enabled .Values.matter.persistence.enabled (not .Values.matter.persistence.existingClaim) }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "home-assistant.fullname" . }}-matter-hub
+  labels:
+    {{- include "home-assistant.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml .Values.matter.persistence.accessModes | nindent 4 }}
+  {{- with .Values.matter.persistence.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.matter.persistence.size }}
+{{- end }}
 {{- if and .Values.pythonMatterServer.enabled .Values.pythonMatterServer.persistence.enabled (not .Values.pythonMatterServer.persistence.existingClaim) }}
 ---
 apiVersion: v1

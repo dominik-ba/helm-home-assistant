@@ -28,6 +28,15 @@ matter:
   # Key inside existingSecret holding the token; must match the field name
   # used in the secretKeyRef in templates/statefulset.yaml.
   existingSecretKey: HAMH_HOME_ASSISTANT_ACCESS_TOKEN
+  # Volume for /data: bridge configuration and Matter pairings. Without it they
+  # are lost whenever the pod is recreated.
+  persistence:
+    enabled: true
+    existingClaim: ""
+    size: 1Gi
+    storageClassName: ""
+    accessModes:
+      - ReadWriteOnce
 
 pythonMatterServer:
   enabled: false
