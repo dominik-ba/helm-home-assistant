@@ -84,7 +84,23 @@ jobs:
 
       - name: Push chart to GHCR
         if: steps.check.outputs.released == 'false'
-        run: helm push home-assistant-${{ steps.version.outputs.version }}.tgz oci://ghcr.io/${{ github.repository_owner }}/charts
+        env:
+          CHART: home-assistant-${{ steps.version.outputs.version }}.tgz
+          REGISTRY: oci://ghcr.io/${{ github.repository_owner }}/charts
+        # GHCR sometimes does not find the manifest yet when Helm tags it right after
+        # the upload ('failed to perform "Tag" ... not found'). Pushing the same file
+        # again uses the same digest, so a retry only has to set the tag.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if helm push "$CHART" "$REGISTRY"; then
+              exit 0
+            fi
+            echo "::warning::helm push failed (attempt $attempt of 5)"
+            if [ "$attempt" -lt 5 ]; then
+              sleep $((attempt * 5))
+            fi
+          done
+          exit 1
 
       - name: Create tag and GitHub Release
         if: steps.check.outputs.released == 'false'
