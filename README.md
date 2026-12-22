@@ -43,6 +43,20 @@ kubectl -n home-assistant exec -it statefulset/home-assistant -c home-assistant 
 
 ## Upgrading
 
+### To 2.0.0
+
+Home Assistant 2026.8 to 2026.12. Values and resource names are unchanged.
+
+- **Security:** all versions before 2026.12.2 use orjson with
+  [critical vulnerabilities](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/).
+- Take a backup first; going back needs it.
+- HACS is migrated to the built-in Marketplace on the first start.
+- Read "Backward-incompatible changes" of
+  [2026.9](https://www.home-assistant.io/blog/2026/09/02/release-20269/),
+  [2026.10](https://www.home-assistant.io/blog/2026/10/07/release-202610/),
+  [2026.11](https://www.home-assistant.io/blog/2026/11/04/release-202611/) and
+  [2026.12](https://www.home-assistant.io/blog/2026/12/02/release-202612/).
+
 ### To 1.0.0
 
 Home Assistant 2026.7 to 2026.8. The chart major marks a monthly Home Assistant release
